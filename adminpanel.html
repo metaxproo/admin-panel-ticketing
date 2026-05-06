@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>HNU - Admin Panel</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #eef1f7; display: flex; min-height: 100vh; }
+
+        /* ── Sidebar ── */
+        .sidebar {
+            width: 220px;
+            background: #1b3a8c;
+            color: white;
+            min-height: 100vh;
+            padding: 28px 0;
+            position: fixed;
+            top: 0; left: 0;
+        }
+        .sidebar-logo { font-size: 18px; font-weight: 700; padding: 0 20px 8px; }
+        .sidebar-sub { font-size: 12px; color: rgba(255,255,255,0.6); padding: 0 20px 20px; border-bottom: 1px solid rgba(255,255,255,0.15); }
+        .sidebar-section { padding: 16px 20px 6px; font-size: 10px; text-transform: uppercase; letter-spacing: 1px; color: rgba(255,255,255,0.4); }
+        .sidebar-nav a {
+            display: flex; align-items: center; gap: 10px;
+            padding: 12px 20px;
+            color: rgba(255,255,255,0.75);
+            text-decoration: none; font-size: 14px;
+            transition: background 0.2s, color 0.2s;
+        }
+        .sidebar-nav a.active { background: rgba(255,255,255,0.15); color: white; }
+        .sidebar-nav a:hover { background: rgba(255,255,255,0.1); color: white; }
+
+        /* ── Main ── */
+        .main { margin-left: 220px; padding: 36px 40px; flex: 1; }
+
+        .breadcrumb { font-size: 13px; color: #888; margin-bottom: 8px; }
+        .breadcrumb span { color: #1b3a8c; font-weight: 500; }
+
+        .top-bar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 28px; }
+        .page-title { font-size: 26px; font-weight: 700; color: #222; }
+        .btn-refresh {
+            background: white; border: 1px solid #ddd; padding: 10px 18px;
+            border-radius: 8px; cursor: pointer; font-size: 14px; color: #555;
+            display: flex; align-items: center; gap: 6px;
+            transition: background 0.2s;
+        }
+        .btn-refresh:hover { background: #f5f5f5; }
+
+        /* ── Stat Cards ── */
+        .stats-row { display: flex; gap: 16px; margin-bottom: 28px; }
+        .stat-card {
+            flex: 1; padding: 22px 20px; border-radius: 14px; color: white;
+            display: flex; align-items: center; gap: 16px;
+        }
+        .stat-card.blue { background: #1b3a8c; }
+        .stat-card.orange { background: #f5a623; }
+        .stat-card.green { background: #27ae60; }
+        .stat-card.red { background: #e74c3c; }
+        .stat-icon { font-size: 24px; }
+        .stat-label { font-size: 12px; opacity: 0.85; text-transform: uppercase; letter-spacing: 0.5px; }
+        .stat-num { font-size: 30px; font-weight: 700; line-height: 1.1; }
+
+        /* ── Table Card ── */
+        .table-card {
+            background: white; border-radius: 14px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.06); overflow: hidden;
+        }
+        .table-header {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 20px 24px; border-bottom: 1px solid #f0f0f0;
+        }
+        .table-title { font-size: 18px; font-weight: 700; color: #222; }
+        .table-controls { display: flex; gap: 10px; align-items: center; }
+        .search-box {
+            display: flex; align-items: center; gap: 6px;
+            border: 1px solid #ddd; border-radius: 8px;
+            padding: 8px 14px; font-size: 13px; background: #fafafa;
+        }
+        .search-box input { border: none; background: transparent; outline: none; font-size: 13px; width: 160px; }
+        .filter-select {
+            border: 1px solid #ddd; border-radius: 8px; padding: 8px 12px;
+            font-size: 13px; background: white; cursor: pointer; outline: none;
+        }
+
+        table { width: 100%; border-collapse: collapse; }
+        th {
+            padding: 14px 18px; text-align: left;
+            font-size: 11px; font-weight: 700; color: #999;
+            text-transform: uppercase; letter-spacing: 0.6px;
+            border-bottom: 1px solid #f0f0f0;
+        }
+        td { padding: 14px 18px; font-size: 14px; color: #333; border-bottom: 1px solid #f8f8f8; vertical-align: middle; }
+        tr:last-child td { border-bottom: none; }
+        tr:hover td { background: #fafbff; }
+
+        /* Select dropdowns in table */
+        .tbl-select {
+            border: 1px solid #ddd; border-radius: 6px; padding: 6px 10px;
+            font-size: 13px; background: white; cursor: pointer; outline: none;
+            width: 110px;
+        }
+        .tbl-input {
+            border: 1px solid #ddd; border-radius: 6px; padding: 6px 10px;
+            font-size: 13px; width: 100%; outline: none; font-family: inherit;
+        }
+        .tbl-input:focus { border-color: #1b3a8c; }
+
+        /* Badges */
+        .badge { display: inline-block; padding: 4px 12px; border-radius: 20px; font-size: 12px; font-weight: 600; }
+        .badge-open { background: #e8f4fd; color: #1a73e8; }
+        .badge-processed { background: #e6f9ef; color: #1e8a4a; }
+        .badge-pending { background: #fff4e0; color: #d4870a; }
+
+        /* Action buttons */
+        .btn-save {
+            background: #27ae60; color: white; border: none;
+            padding: 7px 16px; border-radius: 6px; cursor: pointer;
+            font-size: 13px; font-weight: 600; transition: background 0.2s;
+        }
+        .btn-save:hover { background: #219a52; }
+        .btn-esc {
+            background: #e74c3c; color: white; border: none;
+            padding: 7px 16px; border-radius: 6px; cursor: pointer;
+            font-size: 13px; font-weight: 600; margin-left: 6px;
+            transition: background 0.2s;
+        }
+        .btn-esc:hover { background: #c0392b; }
+
+        /* Pagination */
+        .pagination { display: flex; align-items: center; gap: 8px; padding: 16px 24px; justify-content: flex-end; border-top: 1px solid #f0f0f0; }
+        .page-btn {
+            padding: 6px 14px; border: 1px solid #ddd; border-radius: 6px;
+            background: white; cursor: pointer; font-size: 13px; color: #555;
+        }
+        .page-btn.active { background: #1b3a8c; color: white; border-color: #1b3a8c; }
+        .page-btn:hover:not(.active) { background: #f5f5f5; }
+
+        .empty-state { text-align: center; padding: 50px; color: #bbb; font-size: 14px; }
+
+        /* Escalation Modal */
+        .modal-overlay {
+            display: none; position: fixed; inset: 0;
+            background: rgba(0,0,0,0.4); z-index: 1000;
+            align-items: center; justify-content: center;
+        }
+        .modal-overlay.active { display: flex; }
+        .modal {
+            background: white; border-radius: 16px; padding: 32px;
+            width: 460px; box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+        }
+        .modal h3 { font-size: 20px; color: #e74c3c; margin-bottom: 8px; }
+        .modal p { font-size: 13px; color: #888; margin-bottom: 20px; }
+        .modal label { font-size: 13px; font-weight: 600; color: #555; display: block; margin-bottom: 6px; }
+        .modal select, .modal textarea {
+            width: 100%; padding: 10px 14px;
+            border: 1px solid #ddd; border-radius: 8px;
+            font-size: 14px; margin-bottom: 16px; font-family: inherit; outline: none;
+        }
+        .modal textarea { resize: vertical; min-height: 100px; }
+        .modal-footer { display: flex; gap: 10px; justify-content: flex-end; }
+        .btn-cancel { padding: 10px 20px; border: 1px solid #ddd; background: white; border-radius: 8px; cursor: pointer; font-size: 14px; }
+        .btn-escalate { padding: 10px 20px; background: #e74c3c; color: white; border: none; border-radius: 8px; cursor: pointer; font-size: 14px; font-weight: 600; }
+    </style>
+</head>
+<body>
+
+<!-- Sidebar -->
+<div class="sidebar">
+    <div class="sidebar-logo">🏛️ HNU Portal</div>
+    <div class="sidebar-sub">Admin / Management</div>
+    <nav class="sidebar-nav">
+        <div class="sidebar-section">Main</div>
+        <a href="#"><span>🏠</span> Dashboard</a>
+        <div class="sidebar-section">Admin</div>
+        <a href="#" class="active"><span>👤</span> Admin Panel</a>
+        <a href="#"><span>📊</span> Reports</a>
+        <a href="#"><span>⚙️</span> Settings</a>
+    </nav>
+</div>
+
+<!-- Main -->
+<div class="main">
+    <div class="breadcrumb">Dashboard / <span>Admin Panel</span></div>
+    <div class="top-bar">
+        <div class="page-title">Admin Management Panel</div>
+        <button class="btn-refresh" onclick="load()">🔄 Refresh</button>
+    </div>
+
+    <!-- Stats -->
+    <div class="stats-row">
+        <div class="stat-card blue">
+            <div class="stat-icon">📋</div>
+            <div class="stat-info"><div class="stat-label">Total</div><div class="stat-num" id="s-total">—</div></div>
+        </div>
+        <div class="stat-card orange">
+            <div class="stat-icon">📂</div>
+            <div class="stat-info"><div class="stat-label">Open</div><div class="stat-num" id="s-open">—</div></div>
+        </div>
+        <div class="stat-card green">
+            <div class="stat-icon">✅</div>
+            <div class="stat-info"><div class="stat-label">Processed</div><div class="stat-num" id="s-processed">—</div></div>
+        </div>
+        <div class="stat-card red">
+            <div class="stat-icon">⏳</div>
+            <div class="stat-info"><div class="stat-label">Pending</div><div class="stat-num" id="s-pending">—</div></div>
+        </div>
+    </div>
+
+    <!-- Table -->
+    <div class="table-card">
+        <div class="table-header">
+            <div class="table-title">All Tickets</div>
+            <div class="table-controls">
+                <div class="search-box">🔍 <input type="text" id="search-input" placeholder="Search..." oninput="filterTable()">
+                </div>
+                <select class="filter-select" id="status-filter" onchange="filterTable()">
+                    <option value="">Status: All</option>
+                    <option value="Open">Open</option>
+                    <option value="Processed">Processed</option>
+                    <option value="Pending">Pending</option>
+                </select>
+            </div>
+        </div>
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Subject</th>
+                    <th>Current</th>
+                    <th>Set Priority</th>
+                    <th>Admin Comment</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody id="admin-tbody">
+                <tr><td colspan="6" class="empty-state">Loading...</td></tr>
+            </tbody>
+        </table>
+        <div class="pagination">
+            <button class="page-btn" onclick="changePage(-1)">Previous</button>
+            <button class="page-btn active" id="page-num">1</button>
+            <button class="page-btn" onclick="changePage(1)">Next</button>
+        </div>
+    </div>
+</div>
+
+<!-- Escalation Modal -->
+<div class="modal-overlay" id="esc-modal">
+    <div class="modal">
+        <h3>⬆️ Escalate Ticket</h3>
+        <p>This will notify the student and log the escalation in the database.</p>
+        <input type="hidden" id="esc-ticket-id">
+        <label>Escalation Level</label>
+        <select id="esc-level">
+            <option value="Department Head">Department Head</option>
+            <option value="Dean">Dean</option>
+            <option value="IT Support">IT Support</option>
+            <option value="Academic Affairs">Academic Affairs</option>
+        </select>
+        <label>Reason for Escalation</label>
+        <textarea id="esc-reason" placeholder="Explain why this ticket needs escalation..."></textarea>
+        <div class="modal-footer">
+            <button class="btn-cancel" onclick="closeEscModal()">Cancel</button>
+            <button class="btn-escalate" onclick="submitEscalation()">Escalate</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    const API_BASE = 'http://localhost:3000/api';
+    let allTickets = [];
+    let currentPage = 1;
+    const perPage = 10;
+
+    // 1. الدالة الأساسية لجلب البيانات
+    async function load() {
+        console.log("Fetching tickets from:", `${API_BASE}/admin/tickets`);
+        try {
+            const response = await fetch(`${API_BASE}/admin/tickets`);
+            if (!response.ok) throw new Error('Failed to fetch data');
+            
+            allTickets = await response.json();
+            console.log("Tickets loaded:", allTickets);
+            
+            renderTable();
+            updateStats();
+        } catch (error) {
+            console.error('Fetch error:', error);
+            document.getElementById('admin-tbody').innerHTML = 
+                `<tr><td colspan="6" class="empty-state" style="color:red">❌ Error: ${error.message}</td></tr>`;
+        }
+    }
+
+    // 2. دالة رسم الجدول (المسؤولة عن الـ Search والـ Pagination)
+    function renderTable() {
+        const tbody = document.getElementById('admin-tbody');
+        const search = document.getElementById('search-input').value.toLowerCase();
+        const statusFilter = document.getElementById('status-filter').value;
+
+        let filtered = allTickets.filter(t => {
+            const matchSearch = t.title.toLowerCase().includes(search) || String(t.ticket_id).includes(search);
+            const matchStatus = !statusFilter || t.status === statusFilter;
+            return matchSearch && matchStatus;
+        });
+
+        const start = (currentPage - 1) * perPage;
+        const paged = filtered.slice(start, start + perPage);
+
+        if (paged.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="6" class="empty-state">No tickets found.</td></tr>';
+            return;
+        }
+
+        tbody.innerHTML = paged.map(t => `
+            <tr id="row-${t.ticket_id}">
+                <td><b>#${t.ticket_id}</b></td>
+                <td>${t.title}</td>
+                <td>
+                    <select class="tbl-select" id="st-${t.ticket_id}">
+                        <option value="Open" ${t.status==='Open'?'selected':''}>Open</option>
+                        <option value="Processed" ${t.status==='Processed'?'selected':''}>Processed</option>
+                        <option value="Pending" ${t.status==='Pending'?'selected':''}>Pending</option>
+                    </select>
+                </td>
+                <td>
+                    <select class="tbl-select" id="pr-${t.ticket_id}">
+                        <option value="Low" ${t.priority==='Low'?'selected':''}>Low</option>
+                        <option value="Medium" ${t.priority==='Medium'?'selected':''}>Medium</option>
+                        <option value="High" ${t.priority==='High'?'selected':''}>High</option>
+                    </select>
+                </td>
+                <td><input type="text" class="tbl-input" id="cm-${t.ticket_id}" value="${t.admin_comment || ''}" placeholder="Add a comment..."></td>
+                <td>
+                    <button class="btn-save" onclick="saveTicket(${t.ticket_id})">Save</button>
+                    <button class="btn-esc" onclick="openEscModal(${t.ticket_id})">Escalate</button>
+                </td>
+            </tr>
+        `).join('');
+
+        document.getElementById('page-num').textContent = currentPage;
+    }
+
+    // 3. تحديث المربعات الملونة (Stats)
+    function updateStats() {
+        document.getElementById('s-total').textContent = allTickets.length;
+        document.getElementById('s-open').textContent = allTickets.filter(t => t.status === 'Open').length;
+        document.getElementById('s-processed').textContent = allTickets.filter(t => t.status === 'Processed').length;
+        document.getElementById('s-pending').textContent = allTickets.filter(t => t.status === 'Pending').length;
+    }
+
+    // 4. حفظ التعديلات
+    async function saveTicket(id) {
+        const status = document.getElementById(`st-${id}`).value;
+        const priority = document.getElementById(`pr-${id}`).value;
+        const admin_comment = document.getElementById(`cm-${id}`).value;
+
+        try {
+            const res = await fetch(`${API_BASE}/tickets/${id}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ status, priority, admin_comment })
+            });
+            
+            if(res.ok) {
+                const btn = document.querySelector(`#row-${id} .btn-save`);
+                btn.textContent = '✓ Saved';
+                setTimeout(() => { btn.textContent = 'Save'; load(); }, 1000);
+            }
+        } catch (e) {
+            alert('Error updating ticket');
+        }
+    }
+
+    // 5. الـ Search والـ Pagination
+    function filterTable() {
+        currentPage = 1;
+        renderTable();
+    }
+
+    function changePage(dir) {
+        const maxPage = Math.ceil(allTickets.length / perPage);
+        if (currentPage + dir >= 1 && currentPage + dir <= maxPage) {
+            currentPage += dir;
+            renderTable();
+        }
+    }
+
+    // 6. الـ Escalation (الرفع للرتب الأعلى)
+    function openEscModal(id) {
+        document.getElementById('esc-ticket-id').value = id;
+        document.getElementById('esc-modal').classList.add('active');
+    }
+
+    function closeEscModal() {
+        document.getElementById('esc-modal').classList.remove('active');
+    }
+
+    async function submitEscalation() {
+        const id = document.getElementById('esc-ticket-id').value;
+        const reason = document.getElementById('esc-reason').value;
+        const level = document.getElementById('esc-level').value;
+
+        try {
+            await fetch(`${API_BASE}/tickets/${id}/escalate`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ reason, level })
+            });
+            closeEscModal();
+            load();
+        } catch (e) { alert('Escalation failed'); }
+    }
+
+    // تشغيل عند التحميل
+    window.onload = load;
+</script>
+</body>
+</html>
